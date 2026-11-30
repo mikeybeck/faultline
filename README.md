@@ -19,7 +19,7 @@ Faultline watches log files and command output, parses them into structured even
 
 ## Download
 
-Prebuilt **Linux** and **Windows** desktop apps, plus the browser extension zip, are on [getfaultline.app](https://getfaultline.app) and the [GitHub releases](https://github.com/mikeybeck/faultline/releases) page (latest: **v0.1.14**). macOS desktop is not available yet; the TUI builds on macOS with Go.
+Prebuilt **Linux** and **Windows** desktop apps, plus the browser extension zip, are on [getfaultline.app](https://getfaultline.app) and the [GitHub releases](https://github.com/mikeybeck/faultline/releases) page (latest: **v0.1.15**). macOS desktop is not available yet; the TUI builds on macOS with Go.
 
 ## Install from source
 
@@ -278,9 +278,9 @@ wails dev -tags webkit2_41
 ./build.sh tui
 ./build.sh tui windows
 ./build.sh extension
-./build.sh release v0.1.14         # Linux + Windows + extension zip, publish with gh
-./build.sh release v0.1.14 -nsis
-NOTES='Bug fixes.' ./build.sh release v0.1.14
+./build.sh release v0.1.15         # Linux + Windows + extension zip, publish with gh
+./build.sh release v0.1.15 -nsis
+NOTES='Bug fixes.' ./build.sh release v0.1.15
 ```
 
 After a release, bump version links in `site/index.html` and deploy with Wrangler (site is not Git-synced) — details in [docs/contributing.md](docs/contributing.md#release-checklist).
