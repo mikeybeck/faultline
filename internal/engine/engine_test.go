@@ -169,6 +169,24 @@ func TestEngineBackfillDoesNotNotify(t *testing.T) {
 		case <-time.After(20 * time.Millisecond):
 		}
 	}
+	// Wait until the whole backfill has been ingested (all but the last event,
+	// which the parser holds until the idle flush), then let that flush run.
+	// A fixed sleep alone is flaky: backfill speed depends on the machine.
+	lines := func() int {
+		c := 0
+		for _, it := range eng.Store().List("") {
+			c += it.Count
+		}
+		return c
+	}
+	backfillDeadline := time.After(15 * time.Second)
+	for lines() < n-1 {
+		select {
+		case <-backfillDeadline:
+			t.Fatalf("timed out waiting for backfill, ingested %d of %d lines", lines(), n)
+		case <-time.After(20 * time.Millisecond):
+		}
+	}
 	// Let idle flush finish backfill.
 	time.Sleep(900 * time.Millisecond)
 	if got := eng.NotifyCalls(); got != 0 {
