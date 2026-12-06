@@ -19,7 +19,7 @@ Faultline watches log files and command output, parses them into structured even
 
 ## Download
 
-Prebuilt **Linux** and **Windows** desktop apps, plus the browser extension zip, are on [getfaultline.app](https://getfaultline.app) and the [GitHub releases](https://github.com/mikeybeck/faultline/releases) page (latest: **v0.1.15**). macOS desktop is not available yet; the TUI builds on macOS with Go.
+Prebuilt **Linux** and **Windows** desktop apps, plus the browser extension zip, are on [getfaultline.app](https://getfaultline.app) and the [GitHub releases](https://github.com/mikeybeck/faultline/releases) page (latest: **v0.1.15**). **macOS** desktop is on the near-term roadmap (build with `./build.sh darwin` on a Mac); the TUI already builds on macOS with Go.
 
 ## Install from source
 
@@ -49,13 +49,23 @@ Requires Go 1.22+ (`go.mod` may pin a newer toolchain). On Linux, desktop notifi
 
 ## Quick start (desktop)
 
+Fastest path — intentional-fail demo (grouped errors + jump to `file:line` in under a minute):
+
+```bash
+faultline demo
+# or from Welcome: “Try the intentional-fail demo”
+# TUI: faultline demo --tui
+```
+
+Then for your own project:
+
 1. Run `faultline` (or `wails dev -tags webkit2_41` while developing).
 2. **Open folder** — Faultline scans for `*.log` files (skipping `node_modules`, `vendor`, `.git`, …) and guesses the format (including JSON logs).
 3. If nothing is found, use **Add source** for a command (`npm run dev`, `docker compose logs -f`, …), a log file (including one that does not exist yet), or a browser source.
 4. Choose your editor (installed editors are detected), then **Start watching**.
 5. Load the browser extension (Welcome has the steps) so page errors show up in the inbox.
 
-Settings are saved as `faultline.yaml` in the project folder. Recent projects are remembered.
+Settings are saved as `faultline.yaml` in the project folder. Recent projects are remembered. Likely secrets in messages/raw bodies are **redacted in the UI by default** — use **Show raw** when you need the originals (still local-only).
 
 Existing log lines are ingested on start (`--from-start`, the default), then new lines are followed. Pass `--tail` to skip what is already in the file. Config may also be named `faultline.yml`, `.faultline.yaml`, or `.faultline.yml`.
 
@@ -117,15 +127,15 @@ browser:
 
 | Capability | Details |
 |---|---|
-| Sources | Log files (`generic`, `json`, Laravel, Apache), command stdout/stderr (for example `npm run dev` or `docker compose logs -f`), and browser errors via the extension |
+| Sources | Log files (`generic`, `json`, Laravel, Apache, test-runner), command stdout/stderr (for example `npm run dev` or `docker compose logs -f`), and browser errors via the extension |
 | Structured events | type, message, file, line, severity, stack, counts |
 | Dedup | fingerprints group repeats (`×N`, first/last seen); IDs, quotes, and long numbers are stripped so one bug stays one row |
 | Persistence | SQLite inbox at `~/.config/faultline/inbox.db` (or the OS equivalent) so groups, mutes, and snoozes survive restarts; recent projects, mark-clean offsets, self-log, and the unpacked extension also live under that directory — see [docs/config.md](docs/config.md#data-on-disk) |
-| Privacy | Local-only; no Faultline cloud account. Failed browser calls may store request/response bodies (including secrets) in the local inbox — see [docs/troubleshooting.md](docs/troubleshooting.md#secrets-in-the-inbox) |
-| Desktop UI | source health, split inbox + detail, grouped toolbar (filters / sort+follow / Views), clickable stacks, nearby log lines, source snippet |
+| Privacy | Local-only; no Faultline cloud account. Display redacts likely secrets by default (**Show raw** to reveal). Failed browser calls may still store request/response bodies in the local inbox — see [docs/troubleshooting.md](docs/troubleshooting.md#secrets-in-the-inbox) |
+| Desktop UI | source health, split inbox + detail, grouped toolbar (filters / sort+follow / Views), clickable stacks, git blame on frames, nearby log lines, source snippet |
 | Triage | dismiss until it happens again; mute fingerprint or type (toast **Undo**, or unmute in Settings); snooze 15m / 1h; checked-in ignore rules; mark inbox clean; optional clear on git HEAD change |
 | Sourcemaps | remaps generated JS `file:line` (and stack frames) using sibling `.map` files, inline `data:` maps, or loopback HTTP maps; original snippet when `sourcesContent` or the project file is available |
-| Notifications | desktop alert on **new** fingerprints only; click opens Faultline and the editor (Linux; macOS with `terminal-notifier`; Windows balloon) |
+| Notifications | desktop alert on **new** fingerprints only; optional sound themes (`default`, `glass`, `ping`, `soft`, `alert`); click opens Faultline and the editor (Linux; macOS with `terminal-notifier`; Windows balloon) |
 | Editor | opens VS Code / Cursor / PhpStorm / custom command at file:line |
 | Browser | unpacked extension posts uncaught errors, `unhandledrejection`, some `console.error(Error)`, failed `fetch`, failed XHR (request body and up to 8KB of the response, plus connection failures), and HTTP 200 JSON responses with `success: false` to `127.0.0.1:9477` |
 | Self-diagnostics | Faultline’s own errors go to `faultline.log` next to app config and show in the inbox as source `faultline` |
@@ -166,7 +176,13 @@ Uses the first non-`vendor` frame when choosing file/line.
 
 Parses common bracketed formats and PHP messages. Access logs are not watched.
 
+### Test runner
+
+`type: testrunner` (or `parser: testrunner` on a command source) understands common **jest / vitest / pytest / go test** failure blocks and jumps to the failing file when present.
+
 Format is sniffed when you add a file; you can override it in the UI.
+
+Compose / multitail / agent-log recipes: [docs/compose.md](docs/compose.md).
 
 ## Editor setup
 
@@ -211,39 +227,17 @@ Ignore rules are checked in. Within a rule every set field must match; any match
 
 Fingerprints treat UUIDs, long hex, quoted strings, and long numbers as interchangeable so the same bug does not split into hundreds of rows. Distinct messages for a group show under **Also seen**. Nearby log lines and a source snippet appear in the detail pane when available.
 
-## Demo with sample logs
+## Demo
 
 ```bash
-mkdir -p /tmp/faultline-demo
-cp testdata/generic_sample.log /tmp/faultline-demo/app.log
-cp testdata/laravel_sample.log /tmp/faultline-demo/laravel.log
-
-cat > /tmp/faultline-demo/faultline.yaml <<'EOF'
-sources:
-  - name: app
-    type: generic
-    path: /tmp/faultline-demo/app.log
-  - name: laravel
-    type: laravel
-    path: /tmp/faultline-demo/laravel.log
-notifications:
-  enabled: false
-editor:
-  command: code
-EOF
-
-# Desktop:
-faultline --config /tmp/faultline-demo/faultline.yaml
-
-# Terminal:
-faultline --tui --config /tmp/faultline-demo/faultline.yaml
+faultline demo
+faultline demo --tui
+faultline demo --dir /tmp/faultline-demo
 ```
 
-Then append another line to see live updates:
+Creates a tiny project with an intentional `TypeError`, a log that points at `payments.js`, and a ready `faultline.yaml`. Prefer this over hand-copying sample logs.
 
-```bash
-echo 'ERROR TypeError: demo in /tmp/App.js:1' >> /tmp/faultline-demo/app.log
-```
+Manual sample logs still live under `testdata/` if you want to wire them yourself.
 
 ## Website
 
@@ -260,6 +254,7 @@ Download buttons point at the latest GitHub release assets.
 | Doc | Contents |
 |---|---|
 | [docs/config.md](docs/config.md) | YAML fields, CLI flags, data directories |
+| [docs/compose.md](docs/compose.md) | Compose / multitail / agent-log watch recipes |
 | [docs/troubleshooting.md](docs/troubleshooting.md) | Extension, builds, secrets, empty inbox |
 | [docs/contributing.md](docs/contributing.md) | Layout, tests, release + site deploy checklist |
 | [PRODUCT.md](PRODUCT.md) / [DESIGN.md](DESIGN.md) | Positioning and visual system |
@@ -275,17 +270,19 @@ wails dev -tags webkit2_41
 ./build.sh                 # Linux desktop (webkit2_41)
 ./build.sh windows         # faultline.exe (needs mingw-w64-gcc)
 ./build.sh windows -nsis   # plus NSIS installer
+./build.sh darwin          # macOS desktop (run on a Mac)
 ./build.sh tui
 ./build.sh tui windows
+./build.sh tui darwin      # TUI cross-compile for macOS
 ./build.sh extension
 ./build.sh release v0.1.15         # Linux + Windows + extension zip, publish with gh
 ./build.sh release v0.1.15 -nsis
 NOTES='Bug fixes.' ./build.sh release v0.1.15
 ```
 
-After a release, bump version links in `site/index.html` and deploy with Wrangler (site is not Git-synced) — details in [docs/contributing.md](docs/contributing.md#release-checklist).
+After a release, bump version links in `site/index.html` and deploy with Wrangler (site is not Git-synced) — details in [docs/contributing.md](docs/contributing.md#release-checklist). Attach macOS `.app` builds from a Mac with `gh release upload`.
 
-## Roadmap ideas
+## Near-term
 
-- Sound themes
-- Test-runner parsers and git blame on the selected frame
+- Ship macOS desktop release assets alongside Linux/Windows
+- Deepen getfaultline.app copy around the demo and tail-adjacent positioning

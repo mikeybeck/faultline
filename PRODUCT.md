@@ -32,15 +32,15 @@ Local-first error triage — not a hosted APM or Sentry replacement. It watches 
 - Sources: log files (generic, JSON, Laravel, Apache), command stdout/stderr, browser errors via extension.
 - Dedup by fingerprint; dismiss / mute / snooze / mark clean; ignore rules; saved views; sourcemap remapping; desktop notifications on new fingerprints; editor open at file:line.
 - Local-only ingest; request/response bodies from failed fetches may contain secrets and appear in the inbox.
-- Desktop targets Linux and Windows; TUI builds without WebKit; extension is unpacked (Chrome/Edge/Firefox).
-- Undecided: roadmap ideas in the README (sound themes, test-runner parsers, git blame) are not product commitments.
+- Desktop targets Linux, Windows, and macOS (macOS desktop builds on a Mac via Wails; TUI builds without WebKit everywhere); extension is unpacked (Chrome/Edge/Firefox).
+- Near-term commitments: intentional-fail demo (`faultline demo`), default secret redaction with Show raw, macOS desktop shipping, sound themes, test-runner parsers, git blame on stack frames, compose watch recipes (docs), AI-agent logs as a secondary documented story only.
 
 ## Brand Commitments
 
 - Product name: **Faultline**.
 - Public site: **getfaultline.app**.
 - GitHub: **mikeybeck/faultline**.
-- Positioning language already in product copy: "local error inbox"; desktop app · Linux and Windows.
+- Positioning language already in product copy: "local error inbox"; desktop app · Linux, Windows, and macOS.
 
 ## Evidence on Hand
 

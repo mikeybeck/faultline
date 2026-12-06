@@ -41,6 +41,8 @@ wails dev -tags webkit2_41
 ./build.sh                 # → build/bin/faultline
 ./build.sh tui             # TUI-only
 ./build.sh windows         # cross-compile .exe
+./build.sh darwin          # macOS desktop (must run on a Mac)
+./build.sh tui darwin      # TUI cross-compile for macOS
 ./build.sh extension       # zip for Load unpacked / releases
 ```
 
@@ -58,7 +60,7 @@ Prefer small table-driven tests next to the package you change (`internal/parser
 
 ## Release checklist
 
-`build.sh release` builds Linux + Windows desktop binaries and the extension zip, pushes `HEAD`, and creates or updates a GitHub release. It does **not** update the marketing site.
+`build.sh release` builds Linux + Windows desktop binaries and the extension zip, pushes `HEAD`, and creates or updates a GitHub release. It does **not** update the marketing site. macOS `.app` assets need a Mac (`./build.sh darwin`); upload them with `gh release upload` onto the same tag.
 
 1. Bump behavior and docs as needed. Version shown in the app comes from `git describe` / `VERSION=` via `-ldflags` into `internal/version`.
 2. Update download links and version strings in:

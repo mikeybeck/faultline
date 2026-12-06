@@ -25,9 +25,10 @@ It does **not** turn every `console.log` / `console.warn` into an inbox row. Acc
 
 ## Secrets in the inbox
 
-Failed browser calls include the request body and up to ~8KB of the response. Login forms, tokens, and cookies in those bodies can appear in the detail pane and in local SQLite (`inbox.db`).
+Failed browser calls include the request body and up to ~8KB of the response. Login forms, tokens, and cookies in those bodies can appear in local SQLite (`inbox.db`). The desktop UI **redacts likely secrets by default**; use **Show raw** (or `inbox.showRaw: true`) when you need the original text.
 
 - Data stays on the machine; nothing is uploaded by Faultline.
+- Redaction is display-only — the store may still hold the original until you dismiss / wipe.
 - Dismiss, mute, or mark clean as needed; wiping `inbox.db` clears stored groups for all projects.
 - Prefer not to trigger auth failures against real credentials while testing capture.
 
@@ -43,7 +44,7 @@ wails doctor
 ./build.sh
 ```
 
-macOS has no prebuilt desktop app yet; use the TUI (`go install ./cmd/faultline` or `./build.sh tui`).
+macOS desktop builds require a Mac (`./build.sh darwin`). Prebuilt `.app` assets are on the near-term release plan; until then use the TUI (`go install ./cmd/faultline` or `./build.sh tui` / `./build.sh tui darwin`).
 
 ## TUI: “no faultline.yaml found”
 

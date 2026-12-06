@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/mikey/faultline/internal/event"
+	"github.com/mikey/faultline/internal/redact"
 	"github.com/mikey/faultline/internal/source"
 	"github.com/mikey/faultline/internal/store"
 )
@@ -423,12 +424,12 @@ func (m Model) viewDetail() string {
 	b.WriteString("\n")
 	b.WriteString(titleStyle.Render("Message"))
 	b.WriteString("\n")
-	b.WriteString(wrap(ev.Message, max(40, m.width-4)))
+	b.WriteString(wrap(redact.String(ev.Message), max(40, m.width-4)))
 	b.WriteString("\n\n")
 	if ev.Stack != "" {
 		b.WriteString(titleStyle.Render("Stack"))
 		b.WriteString("\n")
-		b.WriteString(dimStyle.Render(truncateLines(ev.Stack, 20)))
+		b.WriteString(dimStyle.Render(truncateLines(redact.String(ev.Stack), 20)))
 		b.WriteString("\n\n")
 	}
 	b.WriteString(helpStyle.Render("Esc/Enter back · o open in editor"))

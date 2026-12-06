@@ -3,12 +3,16 @@
 #   ./build.sh                 desktop app for this OS (Linux: webkit2_41)
 #   ./build.sh windows         desktop .exe (cross-compile; needs mingw-w64-gcc)
 #   ./build.sh windows -nsis   .exe plus NSIS installer
+#   ./build.sh darwin          desktop app for macOS (must run on a Mac; arm64+amd64 via -platform)
 #   ./build.sh tui             TUI-only binary for this OS
 #   ./build.sh tui windows     TUI-only faultline.exe
+#   ./build.sh tui darwin      TUI-only macOS binary (GOOS=darwin)
 #   ./build.sh extension       zip the unpacked browser extension
 #   ./build.sh release v0.1.0  Linux + Windows + extension, publish with gh
 #   ./build.sh release v0.1.0 -nsis
 #   NOTES='…' ./build.sh release v0.1.0
+# macOS desktop release assets: build on a Mac with ./build.sh darwin (and optionally
+#   wails build -platform darwin/universal), then attach with gh release upload.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -67,6 +71,18 @@ build_windows() {
   echo "→ build/bin/faultline.exe"
 }
 
+build_darwin() {
+  if [[ "$(uname -s)" != "Darwin" ]]; then
+    echo "macOS desktop builds require running on a Mac (Wails/CGO)." >&2
+    echo "On a Mac: ./build.sh darwin" >&2
+    echo "Universal (optional): wails build -ldflags \"\$(./build.sh version-ldflags 2>/dev/null || true)\" -platform darwin/universal" >&2
+    exit 1
+  fi
+  echo "Building macOS desktop app…"
+  wails build -ldflags "$(version_ldflags)" "$@"
+  echo "→ build/bin/faultline.app (or build/bin/faultline)"
+}
+
 build_tui() {
   local ldflags
   ldflags="$(version_ldflags)"
@@ -75,6 +91,12 @@ build_tui() {
     echo "Building Windows TUI binary…"
     GOOS=windows GOARCH=amd64 go build -ldflags "$ldflags" -o build/bin/faultline.exe ./cmd/faultline "$@"
     echo "→ build/bin/faultline.exe"
+  elif [[ "${1:-}" == "darwin" ]]; then
+    shift || true
+    local arch="${GOARCH:-arm64}"
+    echo "Building macOS TUI binary ($arch)…"
+    GOOS=darwin GOARCH="$arch" CGO_ENABLED=0 go build -ldflags "$ldflags" -o build/bin/faultline-darwin-"$arch" ./cmd/faultline "$@"
+    echo "→ build/bin/faultline-darwin-$arch"
   else
     echo "Building TUI-only binary…"
     go build -ldflags "$ldflags" -o build/bin/faultline ./cmd/faultline "$@"
@@ -201,6 +223,9 @@ case "$target" in
   windows)
     build_windows "$@"
     ;;
+  darwin | macos)
+    build_darwin "$@"
+    ;;
   tui)
     build_tui "$@"
     ;;
@@ -211,7 +236,7 @@ case "$target" in
     publish_release "$@"
     ;;
   *)
-    echo "usage: $0 [desktop|windows|tui|extension|release] …" >&2
+    echo "usage: $0 [desktop|windows|darwin|tui|extension|release] …" >&2
     echo "       $0 release v0.1.0 [-nsis]" >&2
     exit 1
     ;;

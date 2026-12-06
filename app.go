@@ -12,7 +12,9 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/mikey/faultline/internal/applog"
+	"github.com/mikey/faultline/internal/blame"
 	"github.com/mikey/faultline/internal/config"
+	"github.com/mikey/faultline/internal/demo"
 	"github.com/mikey/faultline/internal/detect"
 	"github.com/mikey/faultline/internal/editor"
 	"github.com/mikey/faultline/internal/engine"
@@ -21,6 +23,7 @@ import (
 	"github.com/mikey/faultline/internal/ingest"
 	"github.com/mikey/faultline/internal/mark"
 	"github.com/mikey/faultline/internal/persist"
+	"github.com/mikey/faultline/internal/redact"
 	"github.com/mikey/faultline/internal/source"
 	"github.com/mikey/faultline/internal/statefile"
 	"github.com/mikey/faultline/internal/version"
@@ -224,7 +227,7 @@ func (a *App) GetState(filter, sort, severity, source string) AppState {
 		if src != "" && ev.Source != src {
 			continue
 		}
-		st.Events = append(st.Events, toSummaryDTO(ev))
+		st.Events = append(st.Events, toSummaryDTO(ev, a.showRaw()))
 	}
 	st.Total = len(st.Events)
 	st.Marked = a.eng.HasMarks()
@@ -236,7 +239,43 @@ func (a *App) GetEvent(hash string) (EventDTO, error) {
 	if !ok {
 		return EventDTO{}, fmt.Errorf("unknown event")
 	}
-	return toDTO(ev, a.projectDir), nil
+	return toDTO(ev, a.projectDir, a.showRaw()), nil
+}
+
+// BlameLine returns git blame for a stack frame file:line.
+func (a *App) BlameLine(file string, line int) blame.Info {
+	return blame.Line(a.projectDir, file, line)
+}
+
+// StartDemo materializes an intentional-fail project and opens it.
+func (a *App) StartDemo() error {
+	_, cfgPath, err := demo.Materialize("")
+	if err != nil {
+		return err
+	}
+	return a.OpenRecent(cfgPath)
+}
+
+// SetShowRaw toggles whether the UI shows unredacted event bodies.
+func (a *App) SetShowRaw(show bool) error {
+	cfg := a.eng.Config()
+	if cfg == nil {
+		return fmt.Errorf("no project loaded")
+	}
+	cfg.Inbox.ShowRaw = show
+	if a.configPath != "" {
+		if err := config.Save(a.configPath, cfg); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (a *App) showRaw() bool {
+	if cfg := a.eng.Config(); cfg != nil {
+		return cfg.Inbox.ShowRaw
+	}
+	return false
 }
 
 func (a *App) Clear() {
@@ -504,47 +543,77 @@ func (a *App) Snooze(hash string, minutes int) {
 
 // EventDTO is the JSON shape sent to the frontend.
 type EventDTO struct {
-	Source    string         `json:"source"`
-	Time      string         `json:"time"`
-	Type      string         `json:"type"`
-	Message   string         `json:"message"`
-	File      string         `json:"file"`
-	Line      int            `json:"line"`
-	Severity  string         `json:"severity"`
-	Stack     string         `json:"stack"`
-	Raw       string         `json:"raw"`
-	Snippet   string         `json:"snippet"`
-	Context   []string       `json:"context"`
-	Samples   []string       `json:"samples"`
-	Hash      string         `json:"hash"`
-	Count     int            `json:"count"`
-	FirstSeen string         `json:"firstSeen"`
-	LastSeen  string         `json:"lastSeen"`
-	Title     string         `json:"title"`
-	Location  string         `json:"location"`
-	Frames    []ingest.Frame `json:"frames"`
+	Source     string         `json:"source"`
+	Time       string         `json:"time"`
+	Type       string         `json:"type"`
+	Message    string         `json:"message"`
+	File       string         `json:"file"`
+	Line       int            `json:"line"`
+	Severity   string         `json:"severity"`
+	Stack      string         `json:"stack"`
+	Raw        string         `json:"raw"`
+	Snippet    string         `json:"snippet"`
+	Context    []string       `json:"context"`
+	Samples    []string       `json:"samples"`
+	Hash       string         `json:"hash"`
+	Count      int            `json:"count"`
+	FirstSeen  string         `json:"firstSeen"`
+	LastSeen   string         `json:"lastSeen"`
+	Title      string         `json:"title"`
+	Location   string         `json:"location"`
+	Frames     []ingest.Frame `json:"frames"`
+	Redacted   bool           `json:"redacted"`
+	ShowRaw    bool           `json:"showRaw"`
 }
 
-func toDTO(ev event.Event, projectDir string) EventDTO {
+func toDTO(ev event.Event, projectDir string, showRaw bool) EventDTO {
+	msg, stack, raw := ev.Message, ev.Stack, ev.Raw
+	snippet, contextLines, samples := ev.Snippet, ev.Context, ev.Samples
+	redacted := false
+	if !showRaw {
+		rm, rs, rr := redact.String(msg), redact.String(stack), redact.String(raw)
+		rsn, rcx, rsam := redact.String(snippet), redact.Strings(contextLines), redact.Strings(samples)
+		redacted = rm != msg || rs != stack || rr != raw || rsn != snippet
+		if !redacted {
+			for i := range rcx {
+				if i < len(contextLines) && rcx[i] != contextLines[i] {
+					redacted = true
+					break
+				}
+			}
+		}
+		if !redacted {
+			for i := range rsam {
+				if i < len(samples) && rsam[i] != samples[i] {
+					redacted = true
+					break
+				}
+			}
+		}
+		msg, stack, raw = rm, rs, rr
+		snippet, contextLines, samples = rsn, rcx, rsam
+	}
 	d := EventDTO{
 		Source:    ev.Source,
 		Time:      formatTime(ev.Time),
 		Type:      ev.Type,
-		Message:   ev.Message,
+		Message:   msg,
 		File:      ev.File,
 		Line:      ev.Line,
 		Severity:  string(ev.Severity),
-		Stack:     ev.Stack,
-		Raw:       ev.Raw,
+		Stack:     stack,
+		Raw:       raw,
 		Hash:      ev.Hash,
 		Count:     ev.Count,
 		FirstSeen: formatTime(ev.FirstSeen),
 		LastSeen:  formatTime(ev.LastSeen),
 		Title:     ev.Title(),
 		Location:  ev.Location(),
-		Snippet:   ev.Snippet,
-		Context:   ev.Context,
-		Samples:   ev.Samples,
+		Snippet:   snippet,
+		Context:   contextLines,
+		Samples:   samples,
+		Redacted:  redacted,
+		ShowRaw:   showRaw,
 	}
 	if d.Context == nil {
 		d.Context = []string{}
@@ -552,8 +621,8 @@ func toDTO(ev event.Event, projectDir string) EventDTO {
 	if d.Samples == nil {
 		d.Samples = []string{}
 	}
-	if ev.Stack != "" {
-		d.Frames = ingest.ParseFrames(ev.Stack, projectDir)
+	if stack != "" {
+		d.Frames = ingest.ParseFrames(stack, projectDir)
 	}
 	if d.Frames == nil {
 		d.Frames = []ingest.Frame{}
@@ -561,8 +630,8 @@ func toDTO(ev event.Event, projectDir string) EventDTO {
 	return d
 }
 
-func toSummaryDTO(ev event.Event) EventDTO {
-	d := toDTO(ev, "")
+func toSummaryDTO(ev event.Event, showRaw bool) EventDTO {
+	d := toDTO(ev, "", showRaw)
 	d.Stack = ""
 	d.Raw = ""
 	d.Snippet = ""

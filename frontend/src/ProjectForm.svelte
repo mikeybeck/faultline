@@ -4,13 +4,16 @@
   export let customEditor = ''
   export let notifications = true
   export let sound = false
+  export let soundTheme = 'default'
   export let fromStart = true
   export let followLatest = false
   export let clearOnCommit = false
+  export let showRaw = false
   export let extraHostsText = ''
   export let showExtraHosts = false
   export let showFromStart = true
   export let showClearOnCommit = true
+  export let showShowRaw = true
   export let onSourceChange
   export let onRemove
   export let onBrowseEditor = () => {}
@@ -19,8 +22,9 @@
   const builtins = ['code', 'cursor', 'phpstorm']
   $: editorSelect = builtins.includes(editorCommand) ? editorCommand : 'custom'
 
-  const types = ['generic', 'laravel', 'apache', 'json', 'browser', 'command']
-  const parsers = ['generic', 'json', 'laravel', 'apache']
+  const types = ['generic', 'laravel', 'apache', 'json', 'testrunner', 'browser', 'command']
+  const parsers = ['generic', 'json', 'laravel', 'apache', 'testrunner']
+  const themes = ['default', 'glass', 'ping', 'soft', 'alert']
 
   function pathPlaceholder(type) {
     if (type === 'command') return 'npm run dev'
@@ -106,7 +110,21 @@
   {#if showClearOnCommit}
     <label><input type="checkbox" bind:checked={clearOnCommit} /> Clear inbox when git HEAD changes</label>
   {/if}
+  {#if showShowRaw}
+    <label><input type="checkbox" bind:checked={showRaw} /> Show raw secrets in detail</label>
+  {/if}
 </div>
+
+{#if sound}
+  <div class="field">
+    <label for="sound-theme">Notification sound theme</label>
+    <select id="sound-theme" bind:value={soundTheme}>
+      {#each themes as t}
+        <option value={t}>{t}</option>
+      {/each}
+    </select>
+  </div>
+{/if}
 
 {#if showExtraHosts}
   <div class="field">

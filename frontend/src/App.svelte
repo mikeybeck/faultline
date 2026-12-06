@@ -5,6 +5,7 @@
   import Settings from './Settings.svelte'
   import {
     ApplyAndWatch,
+    BlameLine,
     Bootstrap,
     CandidateFromPath,
     Clear,
@@ -30,8 +31,10 @@
     FaultlineLogPath,
     RevealExtension,
     SaveAndWatch,
+    SetShowRaw,
     Snooze,
     SaveProjectConfig,
+    StartDemo,
     Unmute,
   } from '../wailsjs/go/main/App.js'
   import { EventsOn } from '../wailsjs/runtime/runtime.js'
@@ -43,9 +46,11 @@
   let customEditor = ''
   let notifications = true
   let sound = false
+  let soundTheme = 'default'
   let fromStart = true
   let followLatest = false
   let clearOnCommit = false
+  let showRaw = false
   let extraHostsText = ''
   let ignoreText = ''
   let views = []
@@ -172,11 +177,12 @@
   function cfgFromForm() {
     return {
       sources: sources.map((s) => ({ name: s.name, type: s.type, path: s.path, parser: s.parser || '' })),
-      notifications: { enabled: notifications, sound },
+      notifications: { enabled: notifications, sound, theme: soundTheme || 'default' },
       editor: { command: editorCommand },
       inbox: {
         followLatest,
         clearOnCommit,
+        showRaw,
         ignore: ignoreFromText(ignoreText),
         views: (views || []).map((v) => ({ ...v })),
       },
@@ -189,9 +195,11 @@
     sources = (cfg.sources || []).map((s) => ({ ...s }))
     notifications = !!(cfg.notifications && cfg.notifications.enabled)
     sound = !!(cfg.notifications && cfg.notifications.sound)
+    soundTheme = (cfg.notifications && cfg.notifications.theme) || 'default'
     editorCommand = (cfg.editor && cfg.editor.command) || 'code'
     followLatest = !!(cfg.inbox && cfg.inbox.followLatest)
     clearOnCommit = !!(cfg.inbox && cfg.inbox.clearOnCommit)
+    showRaw = !!(cfg.inbox && cfg.inbox.showRaw)
     extraHostsText = ((cfg.browser && cfg.browser.extraHosts) || []).join('\n')
     ignoreText = ignoreToText(cfg.inbox && cfg.inbox.ignore)
     views = ((cfg.inbox && cfg.inbox.views) || []).map((v) => ({ ...v }))
@@ -812,11 +820,57 @@
     sourceFilter = ''
     mutes = []
     followLatest = false
+    showRaw = false
+    soundTheme = 'default'
     extraHostsText = ''
     ignoreText = ''
     views = []
     scannedEmpty = false
     await loadRecent()
+  }
+
+  async function runDemo() {
+    busy = true
+    error = ''
+    try {
+      await StartDemo()
+      const boot = await Bootstrap()
+      screen = boot.screen || 'inbox'
+      projectDir = boot.projectDir || ''
+      applyConfig(boot.config)
+      fromStart = !!boot.fromStart
+      extDir = boot.extDir || ''
+      extZipURL = boot.extZipURL || ''
+      appVersion = boot.version || ''
+      settingsOpen = false
+      await refresh()
+      toast('Demo project loaded — pick an error and Open in editor')
+    } catch (e) {
+      error = String(e)
+    } finally {
+      busy = false
+    }
+  }
+
+  async function toggleShowRaw(next) {
+    showRaw = !!next
+    try {
+      await SetShowRaw(showRaw)
+      if (selected && selected.hash) {
+        selected = await GetEvent(selected.hash)
+      }
+      await refresh()
+    } catch (e) {
+      toast(String(e))
+    }
+  }
+
+  async function loadBlame(file, line) {
+    try {
+      return await BlameLine(file, line)
+    } catch (e) {
+      return { ok: false, error: String(e) }
+    }
   }
 </script>
 
@@ -832,9 +886,11 @@
       {scannedEmpty}
       bind:notifications
       bind:sound
+      bind:soundTheme
       bind:fromStart
       bind:followLatest
       bind:clearOnCommit
+      bind:showRaw
       {error}
       {busy}
       onOpenFolder={openFolder}
@@ -843,6 +899,7 @@
       onAddCommand={addCommand}
       onRemove={removeSource}
       onStart={startWatching}
+      onDemo={runDemo}
       {onSourceChange}
       onBrowseEditor={browseEditor}
       onOpenRecent={openRecentProject}
@@ -872,6 +929,7 @@
       {ingestAddr}
       {dismissMenus}
       version={appVersion}
+      {showRaw}
       onSelect={selectEvent}
       onOpen={doOpen}
       onOpenPath={doOpenPath}
@@ -895,6 +953,8 @@
       onDeleteView={deleteView}
       onToastAction={runToastAction}
       onHelp={() => (helpOpen = !helpOpen)}
+      onShowRaw={toggleShowRaw}
+      onBlame={loadBlame}
     />
   {/if}
 
@@ -919,9 +979,11 @@
           {logPath}
           bind:notifications
           bind:sound
+          bind:soundTheme
           bind:fromStart
           bind:followLatest
           bind:clearOnCommit
+          bind:showRaw
           {extDir}
           {extZipURL}
           version={appVersion}

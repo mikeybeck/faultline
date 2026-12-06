@@ -7,9 +7,11 @@
   export let customEditor = ''
   export let notifications = true
   export let sound = false
+  export let soundTheme = 'default'
   export let fromStart = true
   export let followLatest = false
   export let clearOnCommit = false
+  export let showRaw = false
   export let error = ''
   export let busy = false
   export let recent = []
@@ -20,6 +22,7 @@
   export let onAddCommand = () => {}
   export let onRemove
   export let onStart
+  export let onDemo = () => {}
   export let onSourceChange
   export let onBrowseEditor = () => {}
   export let onOpenRecent = () => {}
@@ -45,6 +48,13 @@
     {#if error}
       <div class="banner">{error}</div>
     {/if}
+
+    <div class="row-actions" style="margin-bottom:1rem">
+      <button type="button" class="btn primary" disabled={busy} on:click={onDemo}>
+        {busy ? 'Working…' : 'Try the intentional-fail demo'}
+      </button>
+      <span class="hint">One click: sample project, grouped errors, jump to <code>file:line</code>.</span>
+    </div>
 
     {#if recent.length && !projectDir}
       <div class="field">
@@ -89,9 +99,11 @@
       {customEditor}
       bind:notifications
       bind:sound
+      bind:soundTheme
       bind:fromStart
       bind:followLatest
       bind:clearOnCommit
+      bind:showRaw
       {onSourceChange}
       {onRemove}
       {onBrowseEditor}

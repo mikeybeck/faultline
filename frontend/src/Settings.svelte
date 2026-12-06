@@ -7,9 +7,11 @@
   export let customEditor = ''
   export let notifications = true
   export let sound = false
+  export let soundTheme = 'default'
   export let fromStart = true
   export let followLatest = false
   export let clearOnCommit = false
+  export let showRaw = false
   export let extraHostsText = ''
   export let ignoreText = ''
   export let mutes = []
@@ -71,9 +73,11 @@
         {customEditor}
         bind:notifications
         bind:sound
+        bind:soundTheme
         bind:fromStart
         bind:followLatest
         bind:clearOnCommit
+        bind:showRaw
         {extraHostsText}
         showExtraHosts={true}
         {onSourceChange}

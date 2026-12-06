@@ -38,9 +38,9 @@ Each source has:
 | Field | Required | Meaning |
 |---|---|---|
 | `name` | no | Label in the UI; default `{type}-{n}` |
-| `type` | yes* | `generic`, `json`, `laravel`, `apache`, `command`, or `browser` (*empty becomes `generic`) |
+| `type` | yes* | `generic`, `json`, `laravel`, `apache`, `testrunner`, `command`, or `browser` (*empty becomes `generic`) |
 | `path` | yes† | Log file path, shell command, or ingest listen address (†optional for `browser`; default `127.0.0.1:9477`) |
-| `parser` | no | For `command` only: `generic`, `json`, `laravel`, or `apache` (default generic) |
+| `parser` | no | For `command` only: `generic`, `json`, `laravel`, `apache`, or `testrunner` (default generic) |
 
 Examples:
 
@@ -88,11 +88,13 @@ editor:
 |---|---|---|
 | `enabled` | false when omitted as empty object; UI defaults on for new projects | Desktop alert on **new** fingerprints only |
 | `sound` | `false` | Platform sound when supported |
+| `theme` | `default` | Sound theme: `default`, `glass`, `ping`, `soft`, `alert` |
 
 ```yaml
 notifications:
   enabled: true
   sound: false
+  theme: default
 ```
 
 ## `inbox`
@@ -101,6 +103,7 @@ notifications:
 |---|---|---|
 | `followLatest` | `false` | Always select the newest error as it arrives |
 | `clearOnCommit` | `false` | Hide current errors when `.git/HEAD` changes |
+| `showRaw` | `false` | When false (default), likely secrets are redacted in the UI; use **Show raw** to reveal |
 | `ignore` | `[]` | Checked-in drop rules (see below) |
 | `views` | `[]` | Named filter presets |
 
@@ -176,7 +179,12 @@ Faultline exposes the list at `http://127.0.0.1:9477/hosts` while watching. You 
 faultline --config ./faultline.yaml
 faultline --config ./faultline.yaml --tail
 faultline --tui --config ./faultline.yaml
+faultline demo              # intentional-fail sample project
+faultline demo --tui
+faultline demo --dir /tmp/faultline-demo
 ```
+
+Compose / multitail recipes: [compose.md](compose.md).
 
 ## Data on disk
 

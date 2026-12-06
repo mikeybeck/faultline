@@ -55,6 +55,7 @@ export namespace config {
 	export class InboxConfig {
 	    followLatest: boolean;
 	    clearOnCommit: boolean;
+	    showRaw: boolean;
 	    ignore?: IgnoreRule[];
 	    views?: SavedView[];
 	
@@ -66,6 +67,7 @@ export namespace config {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.followLatest = source["followLatest"];
 	        this.clearOnCommit = source["clearOnCommit"];
+	        this.showRaw = source["showRaw"];
 	        this.ignore = this.convertValues(source["ignore"], IgnoreRule);
 	        this.views = this.convertValues(source["views"], SavedView);
 	    }
@@ -103,6 +105,7 @@ export namespace config {
 	export class NotifyConfig {
 	    enabled: boolean;
 	    sound: boolean;
+	    theme: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new NotifyConfig(source);
@@ -112,6 +115,7 @@ export namespace config {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.enabled = source["enabled"];
 	        this.sound = source["sound"];
+	        this.theme = source["theme"];
 	    }
 	}
 	export class SourceConfig {
@@ -242,6 +246,8 @@ export namespace main {
 	    title: string;
 	    location: string;
 	    frames: ingest.Frame[];
+	    redacted: boolean;
+	    showRaw: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new EventDTO(source);
@@ -268,6 +274,8 @@ export namespace main {
 	        this.title = source["title"];
 	        this.location = source["location"];
 	        this.frames = this.convertValues(source["frames"], ingest.Frame);
+	        this.redacted = source["redacted"];
+	        this.showRaw = source["showRaw"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -464,6 +472,35 @@ export namespace statefile {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.dir = source["dir"];
 	        this.configPath = source["configPath"];
+	    }
+	}
+
+}
+
+export namespace blame {
+	
+	export class Info {
+	    author: string;
+	    email: string;
+	    summary: string;
+	    when: string;
+	    commit: string;
+	    ok: boolean;
+	    error?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Info(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.author = source["author"];
+	        this.email = source["email"];
+	        this.summary = source["summary"];
+	        this.when = source["when"];
+	        this.commit = source["commit"];
+	        this.ok = source["ok"];
+	        this.error = source["error"];
 	    }
 	}
 

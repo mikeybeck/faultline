@@ -7,7 +7,7 @@
 
 sources:
   - name: app
-    type: generic   # generic | laravel | apache | json | browser | command
+    type: generic   # generic | laravel | apache | json | testrunner | browser | command
     path: logs/app.log
 
   # Specialized parsers (optional)
@@ -20,12 +20,19 @@ sources:
   # - name: api
   #   type: json
   #   path: logs/api.log
+  # - name: tests
+  #   type: testrunner   # jest / vitest / pytest / go test failure output
+  #   path: logs/test.log
 
   # Watch process output instead of a file
   # - name: vite
   #   type: command
   #   path: npm run dev
-  #   parser: generic   # generic | json | laravel | apache
+  #   parser: generic   # generic | json | laravel | apache | testrunner
+  # - name: compose
+  #   type: command
+  #   path: docker compose logs -f --no-color
+  #   parser: generic
 
   # Browser errors via the unpacked extension in extension/
   # (also starts automatically on 127.0.0.1:9477 while watching)
@@ -36,6 +43,7 @@ sources:
 # inbox:
 #   followLatest: false
 #   clearOnCommit: true   # hide current errors when .git/HEAD changes
+#   showRaw: false        # default: redact likely secrets in the UI (Show raw to reveal)
 #   ignore:
 #     - type: DeprecationWarning
 #     - message: ECONNRESET
@@ -55,6 +63,7 @@ sources:
 notifications:
   enabled: true
   sound: false
+  # theme: default   # default | glass | ping | soft | alert
 
 editor:
   # One of: code, cursor, phpstorm, or a custom template with {file} and {line}

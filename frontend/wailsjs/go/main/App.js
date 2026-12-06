@@ -6,6 +6,10 @@ export function ApplyAndWatch(arg1, arg2) {
   return window['go']['main']['App']['ApplyAndWatch'](arg1, arg2);
 }
 
+export function BlameLine(arg1, arg2) {
+  return window['go']['main']['App']['BlameLine'](arg1, arg2);
+}
+
 export function Bootstrap() {
   return window['go']['main']['App']['Bootstrap']();
 }
@@ -122,8 +126,16 @@ export function SaveProjectConfig(arg1) {
   return window['go']['main']['App']['SaveProjectConfig'](arg1);
 }
 
+export function SetShowRaw(arg1) {
+  return window['go']['main']['App']['SetShowRaw'](arg1);
+}
+
 export function Snooze(arg1, arg2) {
   return window['go']['main']['App']['Snooze'](arg1, arg2);
+}
+
+export function StartDemo() {
+  return window['go']['main']['App']['StartDemo']();
 }
 
 export function Unmute(arg1, arg2) {

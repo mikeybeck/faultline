@@ -21,6 +21,8 @@ func ForType(sourceType, sourceName string) (Parser, error) {
 		return NewApache(sourceName), nil
 	case "json":
 		return NewJSON(sourceName), nil
+	case "testrunner":
+		return NewTestRunner(sourceName), nil
 	case "generic", "command":
 		return NewGeneric(sourceName), nil
 	default:

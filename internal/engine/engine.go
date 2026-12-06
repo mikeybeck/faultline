@@ -321,11 +321,12 @@ func (e *Engine) Open(file string, line int) error {
 	return opener.Open(file, line)
 }
 
-func (e *Engine) SetNotifier(enabled, sound bool) {
+func (e *Engine) SetNotifier(enabled, sound bool, theme string) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.notifier.Enabled = enabled
 	e.notifier.Sound = sound
+	e.notifier.Theme = config.NormalizeTheme(theme)
 }
 
 func (e *Engine) SetEditor(command string) {
@@ -436,6 +437,7 @@ func (e *Engine) Start(parent context.Context, cfg *config.Config, fromStart boo
 	e.opener.Command = cfg.Editor.Command
 	e.notifier.Enabled = cfg.Notifications.Enabled
 	e.notifier.Sound = cfg.Notifications.Sound
+	e.notifier.Theme = config.NormalizeTheme(cfg.Notifications.Theme)
 	e.running = true
 	e.notifyCalls.Store(0)
 	e.maps = sourcemap.NewResolver(projectDir)

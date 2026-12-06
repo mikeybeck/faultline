@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/mikey/faultline/internal/config"
 	"github.com/mikey/faultline/internal/event"
 )
 
@@ -13,6 +14,7 @@ import (
 type Notifier struct {
 	Enabled      bool
 	Sound        bool
+	Theme        string
 	ActivateBase string
 	OnActivate   func(event.Event)
 }
@@ -34,8 +36,9 @@ func (n *Notifier) NewError(ev event.Event) {
 	if n.ActivateBase != "" && ev.Hash != "" {
 		clickURL = strings.TrimRight(n.ActivateBase, "/") + "/activate?hash=" + ev.Hash
 	}
+	theme := config.NormalizeTheme(n.Theme)
 	go func() {
-		_ = send(title, body, n.Sound, clickURL, func() {
+		_ = send(title, body, n.Sound, theme, clickURL, func() {
 			if click != nil {
 				click(ev)
 			}
@@ -57,12 +60,12 @@ func truncate(s string, n int) string {
 	return s[:n-3] + "..."
 }
 
-func send(title, body string, sound bool, clickURL string, onClick func()) error {
+func send(title, body string, sound bool, theme, clickURL string, onClick func()) error {
 	switch runtime.GOOS {
 	case "linux":
-		return sendLinux(title, body, sound, onClick)
+		return sendLinux(title, body, sound, theme, onClick)
 	case "darwin":
-		return sendDarwin(title, body, sound, clickURL, onClick)
+		return sendDarwin(title, body, sound, theme, clickURL, onClick)
 	case "windows":
 		return sendWindows(title, body, sound, onClick)
 	default:
@@ -70,13 +73,43 @@ func send(title, body string, sound bool, clickURL string, onClick func()) error
 	}
 }
 
-func sendLinux(title, body string, sound bool, onClick func()) error {
+func linuxSoundName(theme string) string {
+	switch config.NormalizeTheme(theme) {
+	case "ping":
+		return "message-new-instant"
+	case "soft":
+		return "complete"
+	case "alert":
+		return "dialog-error"
+	case "glass":
+		return "dialog-information"
+	default:
+		return "dialog-warning"
+	}
+}
+
+func darwinSoundName(theme string) string {
+	switch config.NormalizeTheme(theme) {
+	case "glass":
+		return "Glass"
+	case "ping":
+		return "Ping"
+	case "soft":
+		return "Purr"
+	case "alert":
+		return "Basso"
+	default:
+		return "default"
+	}
+}
+
+func sendLinux(title, body string, sound bool, theme string, onClick func()) error {
 	args := []string{"-a", "Faultline", title, body}
 	if onClick != nil {
 		args = []string{"-a", "Faultline", "--action=default=Open", "--wait", title, body}
 	}
 	if sound {
-		args = append(args, "-h", "string:sound-name:dialog-warning")
+		args = append(args, "-h", "string:sound-name:"+linuxSoundName(theme))
 	}
 	if onClick == nil {
 		return exec.Command("notify-send", args...).Run()
@@ -91,16 +124,17 @@ func sendLinux(title, body string, sound bool, onClick func()) error {
 	}
 	fallback := []string{"-a", "Faultline", title, body}
 	if sound {
-		fallback = append(fallback, "-h", "string:sound-name:dialog-warning")
+		fallback = append(fallback, "-h", "string:sound-name:"+linuxSoundName(theme))
 	}
 	return exec.Command("notify-send", fallback...).Run()
 }
 
-func sendDarwin(title, body string, sound bool, clickURL string, onClick func()) error {
+func sendDarwin(title, body string, sound bool, theme, clickURL string, onClick func()) error {
+	soundName := darwinSoundName(theme)
 	if path, err := exec.LookPath("terminal-notifier"); err == nil {
 		args := []string{"-title", title, "-message", body, "-timeout", "12", "-group", "faultline"}
 		if sound {
-			args = append(args, "-sound", "default")
+			args = append(args, "-sound", soundName)
 		}
 		if clickURL != "" {
 			args = append(args, "-execute", "curl -fsS "+shellQuote(clickURL))
@@ -111,7 +145,11 @@ func sendDarwin(title, body string, sound bool, clickURL string, onClick func())
 	}
 	script := fmt.Sprintf(`display notification %q with title %q`, body, title)
 	if sound {
-		script = fmt.Sprintf(`display notification %q with title %q sound name "Glass"`, body, title)
+		name := soundName
+		if name == "default" {
+			name = "Glass"
+		}
+		script = fmt.Sprintf(`display notification %q with title %q sound name %q`, body, title, name)
 	}
 	if err := exec.Command("osascript", "-e", script).Run(); err != nil {
 		return err

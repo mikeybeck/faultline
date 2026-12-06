@@ -24,7 +24,7 @@
     "description": "Local error inbox: watches log files and command output, groups duplicate errors, and opens the offending file:line in your editor.",
     "url": "https://getfaultline.app/",
     "applicationCategory": "DeveloperApplication",
-    "operatingSystem": "Linux, Windows",
+    "operatingSystem": "Linux, Windows, macOS",
     "sameAs": "https://github.com/mikeybeck/faultline"
   }
   </script>
@@ -44,10 +44,10 @@
     <section class="hero">
       <div class="hero-copy">
         <h1>Faultline</h1>
-        <p class="lede"><strong>Local error inbox</strong> — watch logs, group duplicates, jump to <code>file:line</code>.</p>
+        <p class="lede"><strong>Local error inbox</strong> for streams you already tail — group duplicates, jump to <code>file:line</code>. Not a cloud APM.</p>
         <div class="hero-actions">
           <a class="btn primary" href="#download">Download v0.1.15</a>
-          <a class="btn" href="https://github.com/mikeybeck/faultline">View source</a>
+          <a class="btn" href="https://github.com/mikeybeck/faultline#demo">Try <code>faultline demo</code></a>
         </div>
       </div>
 
@@ -114,23 +114,23 @@
       <h2>Watch → group → jump</h2>
       <ol class="steps">
         <li>
-          <h3>Watch what you already run</h3>
-          <p>Log files, command stdout such as <code>npm run dev</code>, and browser page errors from an unpacked extension. No script tag in your app.</p>
+          <h3>Watch what you already stream</h3>
+          <p>Log files, <code>npm run dev</code>, <code>docker compose logs -f</code>, or browser page errors from an unpacked extension. Additive to <code>tail -f</code> — not a Sentry replacement.</p>
         </li>
         <li>
           <h3>One row per bug</h3>
-          <p>Repeats collapse to a single inbox row (<code>×N</code>). Changing IDs and quoted noise are stripped so one bug stays one row.</p>
+          <p>Repeats collapse to a single inbox row (<code>×N</code>). Likely secrets are redacted in the UI by default; data stays on your machine.</p>
         </li>
         <li>
           <h3>Open the real line</h3>
-          <p>Jump to <code>file:line</code> in VS Code, Cursor, PhpStorm, or a custom editor command. Sourcemaps remap generated JavaScript when maps are available.</p>
+          <p>Jump to <code>file:line</code> in VS Code, Cursor, PhpStorm, or a custom editor. Run <code>faultline demo</code> once to feel the loop before wiring your own project.</p>
         </li>
       </ol>
     </section>
 
     <section id="download" class="download">
       <h2>Download</h2>
-      <p class="section-lede">Desktop app for <strong>Linux</strong> and <strong>Windows</strong> (amd64). Pick your OS — then run it and open a project folder.</p>
+      <p class="section-lede">Desktop app for <strong>Linux</strong> and <strong>Windows</strong> (amd64). macOS desktop is on the near-term roadmap — TUI works today on a Mac with Go.</p>
       <div class="download-grid download-grid-os">
         <a class="download-card recommended" href="https://github.com/mikeybeck/faultline/releases/download/v0.1.15/faultline-linux-amd64">
           <span class="dl-label">Linux</span>
@@ -143,10 +143,10 @@
           <span class="dl-hint">Double-click the installer binary, or run from a terminal</span>
         </a>
       </div>
-      <p class="mac-note">macOS desktop build is not available yet. On a Mac you can still run the <a href="#more">terminal UI via Go</a>, or <a href="https://github.com/mikeybeck/faultline/releases/tag/v0.1.15">star / watch releases</a> for a native app.</p>
+      <p class="mac-note">macOS: use the <a href="#more">terminal UI via Go</a> now, or watch <a href="https://github.com/mikeybeck/faultline/releases">releases</a> for a native <code>.app</code>. Build from source on a Mac with <code>./build.sh darwin</code>.</p>
       <ol class="after-download">
-        <li>Open Faultline and choose a project folder (or add a log file / command).</li>
-        <li>When an error appears, use <strong>Open in editor</strong> to jump to <code>file:line</code>.</li>
+        <li>Run <code>faultline demo</code> (or Welcome → intentional-fail demo) to see grouped errors immediately.</li>
+        <li>Open your project folder, or add <code>docker compose logs -f</code> / a log file — then <strong>Open in editor</strong>.</li>
       </ol>
       <details class="more-opts" id="more">
         <summary>Browser extension, terminal UI, and all release files</summary>

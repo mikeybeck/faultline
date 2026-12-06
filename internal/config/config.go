@@ -21,9 +21,9 @@ type Config struct {
 // SourceConfig describes a single log source.
 type SourceConfig struct {
 	Name   string `yaml:"name" json:"name"`
-	Type   string `yaml:"type" json:"type"`               // generic | laravel | apache | json | browser | command
+	Type   string `yaml:"type" json:"type"`               // generic | laravel | apache | json | testrunner | browser | command
 	Path   string `yaml:"path" json:"path"`               // file path, ingest addr, or shell command
-	Parser string `yaml:"parser,omitempty" json:"parser"` // for command sources: generic | json | laravel | apache
+	Parser string `yaml:"parser,omitempty" json:"parser"` // for command sources: generic | json | laravel | apache | testrunner
 }
 
 // BrowserConfig is project-wide browser ingest extras.
@@ -33,14 +33,16 @@ type BrowserConfig struct {
 
 // NotifyConfig controls desktop notifications.
 type NotifyConfig struct {
-	Enabled bool `yaml:"enabled" json:"enabled"`
-	Sound   bool `yaml:"sound" json:"sound"`
+	Enabled bool   `yaml:"enabled" json:"enabled"`
+	Sound   bool   `yaml:"sound" json:"sound"`
+	Theme   string `yaml:"theme,omitempty" json:"theme,omitempty"` // default | glass | ping | soft | alert
 }
 
 // InboxConfig controls desktop inbox behavior.
 type InboxConfig struct {
 	FollowLatest  bool         `yaml:"followLatest" json:"followLatest"`
 	ClearOnCommit bool         `yaml:"clearOnCommit" json:"clearOnCommit"`
+	ShowRaw       bool         `yaml:"showRaw,omitempty" json:"showRaw"` // when true, skip secret redaction in the UI
 	Ignore        []IgnoreRule `yaml:"ignore,omitempty" json:"ignore,omitempty"`
 	Views         []SavedView  `yaml:"views,omitempty" json:"views,omitempty"`
 }
@@ -131,20 +133,25 @@ func (c *Config) Validate() error {
 		switch s.Type {
 		case "browser":
 			continue
-		case "generic", "laravel", "apache", "json", "command":
+		case "generic", "laravel", "apache", "json", "testrunner", "command":
 		default:
-			return fmt.Errorf("config: sources[%d].type must be generic, laravel, apache, json, browser, or command, got %q", i, s.Type)
+			return fmt.Errorf("config: sources[%d].type must be generic, laravel, apache, json, testrunner, browser, or command, got %q", i, s.Type)
 		}
 		if s.Path == "" {
 			return fmt.Errorf("config: sources[%d].path is required", i)
 		}
 		if s.Type == "command" && s.Parser != "" {
 			switch s.Parser {
-			case "generic", "laravel", "apache", "json":
+			case "generic", "laravel", "apache", "json", "testrunner":
 			default:
-				return fmt.Errorf("config: sources[%d].parser must be generic, laravel, apache, or json, got %q", i, s.Parser)
+				return fmt.Errorf("config: sources[%d].parser must be generic, laravel, apache, json, or testrunner, got %q", i, s.Parser)
 			}
 		}
+	}
+	switch strings.ToLower(strings.TrimSpace(c.Notifications.Theme)) {
+	case "", "default", "glass", "ping", "soft", "alert":
+	default:
+		return fmt.Errorf("config: notifications.theme must be default, glass, ping, soft, or alert, got %q", c.Notifications.Theme)
 	}
 	if err := validateIgnore(c.Inbox.Ignore); err != nil {
 		return err
@@ -160,16 +167,26 @@ func (c *Config) Validate() error {
 // IsFileSource reports whether typ tails a log file (not browser or command).
 func IsFileSource(typ string) bool {
 	switch typ {
-	case "generic", "laravel", "apache", "json", "":
+	case "generic", "laravel", "apache", "json", "testrunner", "":
 		return true
 	default:
 		return false
 	}
 }
 
+// NormalizeTheme returns a known notification sound theme.
+func NormalizeTheme(theme string) string {
+	switch strings.ToLower(strings.TrimSpace(theme)) {
+	case "glass", "ping", "soft", "alert":
+		return strings.ToLower(strings.TrimSpace(theme))
+	default:
+		return "default"
+	}
+}
+
 // DefaultEnabledNotifications returns a notify config with notifications on.
 func DefaultEnabledNotifications() NotifyConfig {
-	return NotifyConfig{Enabled: true, Sound: false}
+	return NotifyConfig{Enabled: true, Sound: false, Theme: "default"}
 }
 
 // Save writes cfg as YAML to path.

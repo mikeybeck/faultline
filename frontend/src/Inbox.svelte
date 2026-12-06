@@ -18,6 +18,7 @@
   export let ingestAddr = ''
   export let dismissMenus = 0
   export let version = ''
+  export let showRaw = false
   export let onSelect
   export let onOpen
   export let onOpenPath = () => {}
@@ -41,6 +42,8 @@
   export let onDeleteView = () => {}
   export let onToastAction = () => {}
   export let onHelp = () => {}
+  export let onShowRaw = () => {}
+  export let onBlame = async () => ({ ok: false })
 
   const ROW = 76
   const OVERSCAN = 8
@@ -55,6 +58,9 @@
   let managingViews = false
   let viewNameDraft = ''
   let now = Date.now()
+  let blameKey = ''
+  let blameInfo = null
+  let blameBusy = false
 
   $: start = Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN)
   $: visibleCount = Math.ceil(viewH / ROW) + OVERSCAN * 2
@@ -422,6 +428,16 @@
       <div class="block">
         <h3>Message</h3>
         <div class="message">{selected.message || '—'}</div>
+        <p class="hint" style="margin-top:8px">
+          {#if selected.redacted && !showRaw}
+            Secrets redacted for display.
+          {:else if !showRaw}
+            Likely secrets are redacted by default.
+          {/if}
+          <button type="button" class="loc" on:click={() => onShowRaw(!showRaw)}>
+            {showRaw ? 'Hide raw secrets' : 'Show raw'}
+          </button>
+        </p>
       </div>
       {#if samples.length}
         <div class="block">
@@ -453,8 +469,31 @@
               {#if fr.file}
                 <div class="frame">
                   <button class="loc" type="button" on:click={() => onOpenPath(fr.file, fr.line)}>{frameLabel(fr)}</button>
+                  <button
+                    type="button"
+                    class="loc"
+                    style="margin-left:8px"
+                    disabled={blameBusy}
+                    on:click={async () => {
+                      const key = fr.file + ':' + fr.line
+                      blameKey = key
+                      blameBusy = true
+                      blameInfo = await onBlame(fr.file, fr.line || 0)
+                      blameBusy = false
+                    }}
+                  >blame</button>
                   {#if fr.text && fr.text !== frameLabel(fr)}
                     <span class="frame-text">{fr.text}</span>
+                  {/if}
+                  {#if blameKey === fr.file + ':' + fr.line && blameInfo}
+                    <div class="frame-text">
+                      {#if blameInfo.ok}
+                        {blameInfo.author || 'unknown'} · {blameInfo.when || ''} · {blameInfo.commit || ''}
+                        {#if blameInfo.summary} — {blameInfo.summary}{/if}
+                      {:else}
+                        {blameInfo.error || 'blame unavailable'}
+                      {/if}
+                    </div>
                   {/if}
                 </div>
               {:else}
