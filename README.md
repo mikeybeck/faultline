@@ -19,7 +19,7 @@ Faultline watches log files and command output, parses them into structured even
 
 ## Download
 
-Prebuilt **Linux** and **Windows** desktop apps, plus the browser extension zip, are on [getfaultline.app](https://getfaultline.app) and the [GitHub releases](https://github.com/mikeybeck/faultline/releases) page (latest: **v0.1.15**). **macOS** desktop is on the near-term roadmap (build with `./build.sh darwin` on a Mac); the TUI already builds on macOS with Go.
+Prebuilt **Linux** and **Windows** desktop apps, plus the browser extension zip, are on [getfaultline.app](https://getfaultline.app) and the [GitHub releases](https://github.com/mikeybeck/faultline/releases) page (latest: **v0.1.16**). **macOS** desktop is on the near-term roadmap (build with `./build.sh darwin` on a Mac); the TUI already builds on macOS with Go.
 
 ## Install from source
 
@@ -275,9 +275,9 @@ wails dev -tags webkit2_41
 ./build.sh tui windows
 ./build.sh tui darwin      # TUI cross-compile for macOS
 ./build.sh extension
-./build.sh release v0.1.15         # Linux + Windows + extension zip, publish with gh
-./build.sh release v0.1.15 -nsis
-NOTES='Bug fixes.' ./build.sh release v0.1.15
+./build.sh release v0.1.16         # Linux + Windows + extension zip, publish with gh
+./build.sh release v0.1.16 -nsis
+NOTES='Bug fixes.' ./build.sh release v0.1.16
 ```
 
 After a release, bump version links in `site/index.html` and deploy with Wrangler (site is not Git-synced) — details in [docs/contributing.md](docs/contributing.md#release-checklist). Attach macOS `.app` builds from a Mac with `gh release upload`.
